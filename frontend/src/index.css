@@ -2,6 +2,6 @@
 
 /* Barra de rolagem fina e suave em todo o sistema */
 * {
-  scrollbar-width: thin;
+  scrollbar-width: none;
   scrollbar-color: #cbd5e1 transparent;
 }

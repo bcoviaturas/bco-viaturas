@@ -160,8 +160,11 @@ export async function obterOuCriarLocal(nomeDigitado: string): Promise<string> {
 }
 
 // ---------------------------------------------------------------- deslocamentos
+type Tipo = 'TRAFEGO' | 'SOCORRO'
+const ROTULO_TIPO: Record<string, string> = { TRAFEGO: 'Tráfego', SOCORRO: 'Socorro' }
+
 interface DeslocamentoDb {
-  id: string; viatura_id: string; condutor: string | null
+  id: string; viatura_id: string; condutor: string | null; tipo: Tipo | null
   horario_saida: string | null; origem_id: string | null; origem_nao_informada: boolean
   km_saida: number | null; km_saida_nao_informado: boolean; motivo: string | null
   destino_id: string | null; destino_nao_informado: boolean
@@ -169,7 +172,7 @@ interface DeslocamentoDb {
   horario_chegada: string | null; km_flits: number | null; observacao: string | null; status: Status
 }
 export interface DadosDeslocamento {
-  condutor: string | null; horario_saida: string | null
+  condutor: string | null; tipo: Tipo | null; horario_saida: string | null
   origem_id: string | null; origem_nao_informada: boolean
   km_saida: number | null; km_saida_nao_informado: boolean
   motivo: string | null
@@ -192,6 +195,7 @@ export async function listarDeslocamentos(data: string, locais: Local[]): Promis
   for (const d of rows as unknown as DeslocamentoDb[]) {
     const valores: Valores = {
       condutor: txt(d.condutor),
+      tipo: d.tipo ?? '',
       saida: txt(d.horario_saida).slice(0, 5),
       kmSaida: d.km_saida_nao_informado ? NAO_INFORMADO : txt(d.km_saida),
       origem: d.origem_nao_informada ? NAO_INFORMADO : nome.get(d.origem_id ?? '') ?? '',
@@ -202,7 +206,8 @@ export async function listarDeslocamentos(data: string, locais: Local[]): Promis
       kmFlits: txt(d.km_flits),
       observacao: txt(d.observacao),
     }
-    ;(grupos[d.viatura_id] ??= []).push({ id: d.id, valores, exibir: valores, status: d.status })
+    const exibir: Valores = { ...valores, tipo: ROTULO_TIPO[d.tipo ?? ''] ?? '' }
+    ;(grupos[d.viatura_id] ??= []).push({ id: d.id, valores, exibir, status: d.status })
   }
   return grupos
 }

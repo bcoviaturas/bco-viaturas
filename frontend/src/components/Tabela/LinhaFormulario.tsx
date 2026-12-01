@@ -15,9 +15,9 @@ interface Props {
   aoCancelar: () => void
 }
 
-// Celular/tablet: campo grande. Computador: campo compacto (lg:)
+// Celular/tablet: campo grande. Computador (lg:): campo compacto, com texto centralizado
 const estiloCampo =
-  'w-full rounded border border-gray-300 bg-white px-1.5 py-1 text-base text-black focus:border-gray-500 focus:outline-none lg:py-0.5 lg:text-xs'
+  'w-full rounded border border-gray-300 bg-white px-1.5 py-1 text-base font-semibold text-black focus:border-gray-500 focus:outline-none lg:py-0.5 lg:text-center lg:text-xs'
 
 export function LinhaFormulario({ colunas, numero, inicial, exibir, edicao = false, aoSalvar, aoCancelar }: Props) {
   const desktop = useMediaQuery('(min-width: 1024px)')
@@ -61,7 +61,7 @@ export function LinhaFormulario({ colunas, numero, inicial, exibir, edicao = fal
 
   function campo(c: Coluna) {
     if (edicao && c.somenteNovo) {
-      return <span className="block truncate px-1.5 py-0.5 text-gray-600">{exibir?.[c.chave] || '—'}</span>
+      return <span className="block truncate px-1.5 py-0.5 text-center font-semibold text-gray-600">{exibir?.[c.chave] || '—'}</span>
     }
     if (c.tipo === 'select') {
       return (
@@ -148,11 +148,11 @@ export function LinhaFormulario({ colunas, numero, inicial, exibir, edicao = fal
   return (
     <>
       <tr ref={linha} onKeyDown={aoTeclar} className="border-b border-gray-300 bg-gray-50 text-black">
-        <td className="border-r border-gray-300 px-1 py-0.5 text-center font-medium text-black">{numero}</td>
+        <td className="border-r border-gray-300 px-1 py-0.5 text-center align-middle font-semibold text-black">{numero}</td>
         {colunas.map((c) => (
-          <td key={c.chave} className="border-r border-gray-300 p-0.5 align-top">{campo(c)}</td>
+          <td key={c.chave} className="border-r border-gray-300 p-0.5 align-middle">{campo(c)}</td>
         ))}
-        <td className="bg-white p-0.5 align-top">
+        <td className="bg-white p-0.5 align-middle">
           <div className="flex justify-center gap-1">
             <button type="button" aria-label="Salvar" title="Salvar (Enter)" onClick={salvar} disabled={salvando}
               className="grid h-6 w-6 place-items-center rounded-sm bg-green-600 text-white hover:bg-green-700 disabled:opacity-50">

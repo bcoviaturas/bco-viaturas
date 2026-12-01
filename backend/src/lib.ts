@@ -11,18 +11,44 @@ export const supabaseAdmin = createClient(
   { auth: { persistSession: false, autoRefreshToken: false } },
 )
 
+export interface Chamador {
+  id: string
+  authUserId: string
+  identificador: string
+  perfil: string
+  primeiroAcesso: boolean
+}
+
 // Confere o token enviado pelo navegador e o perfil REAL no banco.
-export async function exigirPerfil(req: Request, res: Response, permitidos: string[]) {
+// Quem ainda não trocou a senha inicial é barrado, exceto na rota de troca (permitirPrimeiroAcesso).
+export async function exigirPerfil(
+  req: Request,
+  res: Response,
+  permitidos: string[],
+  permitirPrimeiroAcesso = false,
+): Promise<Chamador | null> {
   const token = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '')
   const { data: sessao } = await supabaseAdmin.auth.getUser(token)
   if (!sessao.user) { res.status(401).json({ erro: 'Não autenticado.' }); return null }
 
   const { data } = await supabaseAdmin
-    .from('usuarios').select('id, ativo, roles(nome)').eq('auth_user_id', sessao.user.id).single()
+    .from('usuarios')
+    .select('id, auth_user_id, identificador, ativo, primeiro_acesso, roles(nome)')
+    .eq('auth_user_id', sessao.user.id)
+    .single()
   const perfil = (data?.roles as unknown as { nome: string } | null)?.nome
 
   if (!data || !data.ativo || !perfil || !permitidos.includes(perfil)) {
     res.status(403).json({ erro: 'Sem permissão.' }); return null
   }
-  return { id: data.id, perfil }
+  if (data.primeiro_acesso && !permitirPrimeiroAcesso) {
+    res.status(403).json({ erro: 'Troque a senha inicial antes de continuar.' }); return null
+  }
+  return {
+    id: data.id,
+    authUserId: data.auth_user_id,
+    identificador: data.identificador,
+    perfil,
+    primeiroAcesso: data.primeiro_acesso,
+  }
 }

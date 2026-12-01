@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { chamarApi } from './api'
 import type { Usuario } from '../types/user.types'
 
 export const EMAIL_DOMINIO = '@bco.viaturas'
@@ -30,6 +31,16 @@ export async function entrar(identificador: string, senha: string): Promise<Usua
     throw new Error('Este usuário não tem acesso ao sistema.')
   }
   return usuario
+}
+
+// Troca a senha inicial no servidor e entra de novo com a senha nova (sessão limpa)
+export async function trocarSenhaInicial(identificador: string, senhaNova: string): Promise<void> {
+  await chamarApi('/api/auth/primeiro-acesso', { senha: senhaNova })
+  const { error } = await supabase.auth.signInWithPassword({
+    email: `${identificador}${EMAIL_DOMINIO}`,
+    password: senhaNova,
+  })
+  if (error) throw new Error('Senha alterada. Saia e entre novamente com a nova senha.')
 }
 
 export const sair = () => supabase.auth.signOut()

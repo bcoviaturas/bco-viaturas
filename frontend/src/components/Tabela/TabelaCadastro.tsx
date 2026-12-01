@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import type { Coluna, Dados, Entidade, Linha, Valores } from './tipos'
 import { TabelaLinhas } from './TabelaLinhas'
+import { useAoMudar } from '../../hooks/useAoMudar'
 
 interface Props {
   titulo: string
@@ -28,6 +29,9 @@ export function TabelaCadastro({ titulo, carregar, ...resto }: Props) {
       setErro(e instanceof Error ? e.message : 'Erro ao carregar.')
     }
   }
+
+  // Quando alguém mudar algo, recarrega sozinho enquanto a tabela estiver aberta
+  useAoMudar(aberta, () => void buscar())
 
   // Clicar no botão recolhe ou abre a tabela
   async function alternar() {

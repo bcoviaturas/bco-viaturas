@@ -6,6 +6,7 @@ export interface AuthState {
   carregando: boolean
   login: (identificador: string, senha: string) => Promise<void>
   logout: () => Promise<void>
+  recarregar: () => Promise<void> // busca o usuário de novo (ex.: depois de trocar a senha)
 }
 
 export const AuthContext = createContext<AuthState | null>(null)

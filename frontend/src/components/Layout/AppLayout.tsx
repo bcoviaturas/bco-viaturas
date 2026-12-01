@@ -1,28 +1,43 @@
-import { CalendarDays, LogOut, Settings } from 'lucide-react'
-import { Outlet, useNavigate } from 'react-router-dom'
+import { LogOut, Settings } from 'lucide-react'
+import { Link, Outlet, useMatch, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
+import { hoje } from '../../utils/datas'
+import { BotaoCalendario } from './BotaoCalendario'
+import { TrocaSenhaModal } from './TrocaSenhaModal'
+import { TempoRealProvider } from '../../contexts/TempoRealProvider'
 
 const botaoIcone = 'rounded p-2 text-black hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-black'
 
 export function AppLayout() {
-  const { logout } = useAuth()
+  const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const noDia = useMatch('/deslocamentos/:data') // se já está na tela de um dia, o calendário abre nele
 
   async function sair() {
     await logout()
     navigate('/login', { replace: true })
   }
 
+  // Escolheu o dia de hoje: volta ao painel. Outro dia: abre a tela daquele dia.
+  function escolher(data: string) {
+    navigate(data === hoje() ? '/painel' : `/deslocamentos/${data}`)
+  }
+
   return (
     <div className="min-h-screen bg-white text-black">
       <header className="sticky top-0 z-30 grid grid-cols-[1fr_auto_1fr] items-center bg-[#4dff00] px-3 py-2 shadow-sm sm:px-4">
         <div>
-          <button type="button" aria-label="Calendário" title="Calendário" className={botaoIcone}>
-            <CalendarDays size={24} />
-          </button>
+          <BotaoCalendario inicial={noDia?.params.data ?? hoje()} aoEscolher={escolher} />
         </div>
-        <h1 className="text-2xl font-semibold sm:text-3xl">BCO Viaturas</h1>
-        <div className="flex items-center justify-end gap-2">
+        <h1 className="text-2xl font-semibold sm:text-3xl">
+          <Link to="/painel" className="rounded px-2 hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-black">
+            BCO Viaturas
+          </Link>
+        </h1>
+        <div className="flex min-w-0 items-center justify-end gap-2">
+          <span className="hidden min-w-0 max-w-[8rem] truncate text-sm font-medium sm:block lg:max-w-[16rem] lg:text-base">
+            Olá, {user?.nome}
+          </span>
           <button type="button" aria-label="Configurações" title="Configurações" className={botaoIcone}>
             <Settings size={24} />
           </button>
@@ -37,7 +52,15 @@ export function AppLayout() {
           </button>
         </div>
       </header>
-      <Outlet />
+
+      {/* No primeiro acesso, só o modal de troca de senha: nada do sistema carrega antes disso */}
+      {user?.primeiro_acesso ? (
+        <TrocaSenhaModal aoSair={sair} />
+      ) : (
+        <TempoRealProvider>
+          <Outlet />
+        </TempoRealProvider>
+      )}
     </div>
   )
 }

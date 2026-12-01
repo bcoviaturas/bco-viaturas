@@ -4,6 +4,7 @@ import { ProtectedRoute } from './ProtectedRoute'
 import { AppLayout } from '../components/Layout/AppLayout'
 import LoginPage from '../pages/Login/LoginPage'
 import PainelPage from '../pages/Painel/PainelPage'
+import DeslocamentosDiaPage from '../pages/DeslocamentosDia/DeslocamentosDiaPage'
 import NotFoundPage from '../pages/NotFound/NotFoundPage'
 
 function Raiz() {
@@ -21,8 +22,7 @@ export function AppRoutes() {
       {/* Tudo aqui dentro exige login e usa o cabeçalho comum */}
       <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
         <Route path="/painel" element={<PainelPage />} />
-        {/* Futuro, só admin e supervisor:
-        <Route path="/usuarios" element={<ProtectedRoute roles={['ADMINISTRADOR','SUPERVISOR']}><UsuariosPage /></ProtectedRoute>} /> */}
+        <Route path="/deslocamentos/:data" element={<DeslocamentosDiaPage />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

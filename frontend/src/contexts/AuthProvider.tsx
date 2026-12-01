@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { AuthContext } from './auth-context'
 import { supabase } from '../services/supabase'
 import { buscarUsuario, entrar, sair } from '../services/auth.service'
@@ -8,20 +8,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Usuario | null>(null)
   const [carregando, setCarregando] = useState(true)
 
+  const recarregar = useCallback(async () => {
+    const { data } = await supabase.auth.getSession()
+    if (!data.session) {
+      setUser(null)
+      return
+    }
+    const u = await buscarUsuario(data.session.user.id)
+    if (u?.ativo) {
+      setUser(u)
+    } else {
+      await supabase.auth.signOut()
+      setUser(null)
+    }
+  }, [])
+
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data }) => {
-      if (data.session) {
-        const u = await buscarUsuario(data.session.user.id)
-        if (u?.ativo) setUser(u)
-        else await supabase.auth.signOut()
-      }
-      setCarregando(false)
-    })
+    void recarregar().finally(() => setCarregando(false))
     const { data: sub } = supabase.auth.onAuthStateChange((_evento, sessao) => {
       if (!sessao) setUser(null)
     })
     return () => sub.subscription.unsubscribe()
-  }, [])
+  }, [recarregar])
 
   const login = async (identificador: string, senha: string) => {
     setUser(await entrar(identificador, senha))
@@ -31,5 +39,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }
 
-  return <AuthContext.Provider value={{ user, carregando, login, logout }}>{children}</AuthContext.Provider>
-}   
+  return (
+    <AuthContext.Provider value={{ user, carregando, login, logout, recarregar }}>
+      {children}
+    </AuthContext.Provider>
+  )
+}

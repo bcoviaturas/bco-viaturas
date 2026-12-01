@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { CadastroUsuario } from './secoes/CadastroUsuario'
 import { CadastroViatura } from './secoes/CadastroViatura'
@@ -6,20 +7,30 @@ import { CadastroDeslocamento } from './secoes/CadastroDeslocamento'
 
 export default function PainelPage() {
   const { user } = useAuth()
+  const perfil = user?.roles?.nome
 
-  if (user?.roles?.nome !== 'ADMINISTRADOR') {
-    return <main className="p-4 text-gray-600">Seu painel ainda está em construção.</main>
+  // Cada perfil vê só as seções dele. A proteção real continua no banco (RLS) e no backend.
+  const secoes: { chave: string; conteudo: ReactNode }[] = []
+  if (perfil === 'ADMINISTRADOR') {
+    secoes.push({ chave: 'usuario', conteudo: <CadastroUsuario /> })
+  }
+  if (perfil === 'ADMINISTRADOR' || perfil === 'SUPERVISOR') {
+    secoes.push({ chave: 'viatura', conteudo: <CadastroViatura /> })
+    secoes.push({ chave: 'local', conteudo: <CadastroLocal /> })
+  }
+  if (perfil) {
+    // O fiscal só tem esta seção e ela já vem aberta
+    secoes.push({ chave: 'deslocamento', conteudo: <CadastroDeslocamento abertaInicial={perfil === 'FISCAL'} /> })
   }
 
   return (
     <main className="mx-auto w-full max-w-[1600px] p-4">
-      <CadastroUsuario />
-      <hr className="my-3 border-gray-300" />
-      <CadastroViatura />
-      <hr className="my-3 border-gray-300" />
-      <CadastroLocal />
-      <hr className="my-3 border-gray-300" />
-      <CadastroDeslocamento />
+      {secoes.map((s, i) => (
+        <Fragment key={s.chave}>
+          {i > 0 && <hr className="my-3 border-gray-300" />}
+          {s.conteudo}
+        </Fragment>
+      ))}
     </main>
   )
 }

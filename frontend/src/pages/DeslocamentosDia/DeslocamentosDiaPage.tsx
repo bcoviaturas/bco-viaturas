@@ -17,9 +17,9 @@ export default function DeslocamentosDiaPage() {
   if (data === hoje()) return <Navigate to="/painel" replace /> // hoje é sempre o painel
 
   return (
-    <main className="mx-auto w-full max-w-[1600px] p-4">
+    <main className="mx-auto w-full p-4">
       {/* key: ao trocar de dia, a tela é recarregada do zero */}
-      <CadastroDeslocamento key={data} data={data} aberta />
+      <CadastroDeslocamento key={data} data={data} fixa />
     </main>
   )
 }

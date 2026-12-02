@@ -80,6 +80,7 @@ export function LinhaFormulario({ colunas, numero, inicial, exibir, edicao = fal
           sugerir={c.sugerir}
           fixas={c.fixas}
           decimal={c.decimal}
+          abrirAoFocar={!!c.sugerir}
           classe={estiloCampo}
         />
       )
@@ -150,7 +151,7 @@ export function LinhaFormulario({ colunas, numero, inicial, exibir, edicao = fal
       <tr ref={linha} onKeyDown={aoTeclar} className="border-b border-gray-300 bg-gray-50 text-black">
         <td className="border-r border-gray-300 px-1 py-0.5 text-center align-middle font-semibold text-black">{numero}</td>
         {colunas.map((c) => (
-          <td key={c.chave} className="border-r border-gray-300 p-0.5 align-middle">{campo(c)}</td>
+          <td key={c.chave} className={`col-${c.chave} border-r border-gray-300 p-0.5 align-middle`}>{campo(c)}</td>
         ))}
         <td className="bg-white p-0.5 align-middle">
           <div className="flex justify-center gap-1">

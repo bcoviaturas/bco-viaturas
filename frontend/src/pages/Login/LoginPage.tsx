@@ -3,12 +3,13 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { FormField } from '../../components/FormField'
 import { Button } from '../../components/Button'
+import { CHAVE_AVISO } from '../../config/sessao'
 
 export default function LoginPage() {
   const { user, login } = useAuth()
   const [identificador, setIdentificador] = useState('')
   const [senha, setSenha] = useState('')
-  const [erro, setErro] = useState('')
+  const [erro, setErro] = useState(() => sessionStorage.getItem(CHAVE_AVISO) ?? '')
   const [enviando, setEnviando] = useState(false)
 
   // Já logado? Vai direto para o painel.

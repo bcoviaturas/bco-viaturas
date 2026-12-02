@@ -1,7 +1,9 @@
+
 import { useCallback, useEffect, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { TabelaLinhas } from '../../../components/Tabela/TabelaLinhas'
 import type { Coluna, Linha, Valores } from '../../../components/Tabela/tipos'
+import { useAoMudar } from '../../../hooks/useAoMudar'
 import {
   atualizarDeslocamento, criarDeslocamento, excluirDeslocamento, listarDeslocamentos,
   listarLocais, listarViaturas, obterOuCriarLocal, sugerirCondutores, sugerirLocais, sugerirMotivos,
@@ -10,26 +12,41 @@ import {
 import type { Viatura } from '../../../types/cadastro.types'
 import { formatarData, hoje } from '../../../utils/datas'
 import { NAO_INFORMADO, ehNaoInformado } from '../../../utils/texto'
-import { useAoMudar } from '../../../hooks/useAoMudar'
 
 const fixas = [NAO_INFORMADO]
 
-// Colunas com largura fixa ("w-[..]") têm tamanho próprio; as demais dividem o espaço que sobra
+// ============================ LARGURAS DAS COLUNAS (edite aqui) ============================
+// Cada coluna possui uma largura definida para evitar cortes e deformações.
+const LARGURAS: Record<string, string> = {
+  condutor: 'w-[150px]',
+  tipo: 'w-[88px]',
+  saida: 'w-[84px]',
+  kmSaida: 'w-[100px]',
+  origem: 'w-[180px]',
+  motivo: 'w-[200px]',
+  destino: 'w-[180px]',
+  kmChegada: 'w-[100px]',
+  chegada: 'w-[84px]',
+  kmFlits: 'w-[90px]',
+  observacao: 'w-[200px]',
+}
+// ===========================================================================================
+
 const colunas: Coluna[] = [
-  { chave: 'condutor', rotulo: 'Condutor', sugerir: sugerirCondutores, fixas },
+  { chave: 'condutor', rotulo: 'Condutor', sugerir: sugerirCondutores, fixas, largura: LARGURAS.condutor },
   {
-    chave: 'tipo', rotulo: 'Tipo', tipo: 'select', largura: 'w-[88px]',
+    chave: 'tipo', rotulo: 'Tipo', tipo: 'select', largura: LARGURAS.tipo,
     opcoes: [{ valor: 'TRAFEGO', rotulo: 'Tráfego' }, { valor: 'SOCORRO', rotulo: 'Socorro' }],
   },
-  { chave: 'saida', rotulo: 'Saída', tipo: 'time', largura: 'w-[84px]' },
-  { chave: 'kmSaida', rotulo: 'KM saída', decimal: true, fixas, largura: 'w-[100px]' },
-  { chave: 'origem', rotulo: 'Origem', sugerir: sugerirLocais, fixas },
-  { chave: 'motivo', rotulo: 'Motivo', sugerir: sugerirMotivos, fixas },
-  { chave: 'destino', rotulo: 'Destino', sugerir: sugerirLocais, fixas },
-  { chave: 'kmChegada', rotulo: 'KM chegada', decimal: true, fixas, largura: 'w-[100px]' },
-  { chave: 'chegada', rotulo: 'Chegada', tipo: 'time', largura: 'w-[84px]' },
-  { chave: 'kmFlits', rotulo: 'KM Flits', tipo: 'number', largura: 'w-[76px]' },
-  { chave: 'observacao', rotulo: 'Observação' },
+  { chave: 'saida', rotulo: 'Saída', tipo: 'time', largura: LARGURAS.saida },
+  { chave: 'kmSaida', rotulo: 'KM saída', decimal: true, fixas, largura: LARGURAS.kmSaida },
+  { chave: 'origem', rotulo: 'Origem', sugerir: sugerirLocais, fixas, largura: LARGURAS.origem },
+  { chave: 'motivo', rotulo: 'Motivo', sugerir: sugerirMotivos, fixas, largura: LARGURAS.motivo },
+  { chave: 'destino', rotulo: 'Destino', sugerir: sugerirLocais, fixas, largura: LARGURAS.destino },
+  { chave: 'kmChegada', rotulo: 'KM chegada', decimal: true, fixas, largura: LARGURAS.kmChegada },
+  { chave: 'chegada', rotulo: 'Chegada', tipo: 'time', largura: LARGURAS.chegada },
+  { chave: 'kmFlits', rotulo: 'KM Flits', tipo: 'number', largura: LARGURAS.kmFlits },
+  { chave: 'observacao', rotulo: 'Observação', largura: LARGURAS.observacao },
 ]
 
 // Vazio vira "faltando" (linha vermelha); "Não informado" conta como preenchido
@@ -98,13 +115,12 @@ interface Estado {
 }
 
 interface Props {
-  data?: string          // dia dos deslocamentos. Sem valor, usa o dia de hoje
-  aberta?: boolean       // true = sempre aberta, sem botão de recolher (tela de um dia específico)
-  abertaInicial?: boolean // true = começa aberta, mas pode ser recolhida (painel do fiscal)
+  data?: string
+  fixa?: boolean
 }
 
-export function CadastroDeslocamento({ data: dataProp, aberta: semRecolher = false, abertaInicial = false }: Props) {
-  const [aberta, setAberta] = useState(semRecolher || abertaInicial)
+export function CadastroDeslocamento({ data: dataProp, fixa = false }: Props) {
+  const [aberta, setAberta] = useState(fixa)
   const [data, setData] = useState(dataProp ?? hoje())
   const [estado, setEstado] = useState<Estado | null>(null)
   const [erro, setErro] = useState('')
@@ -120,12 +136,10 @@ export function CadastroDeslocamento({ data: dataProp, aberta: semRecolher = fal
     }
   }, [])
 
-  // Sempre que estiver aberta (ou o dia mudar), carrega os dados
   useEffect(() => {
     if (aberta) void buscar(data)
   }, [aberta, data, buscar])
 
-  // Quando alguém mudar algo, recarrega sozinho enquanto a seção estiver aberta
   useAoMudar(aberta, () => void buscar(data))
 
   function alternar() {
@@ -133,16 +147,16 @@ export function CadastroDeslocamento({ data: dataProp, aberta: semRecolher = fal
       setAberta(false)
       return
     }
-    setData(dataProp ?? hoje()) // recalcula ao abrir, caso a página tenha passado da meia-noite
+    setData(dataProp ?? hoje())
     setEstado(null)
     setAberta(true)
   }
 
-  const titulo = semRecolher ? `Deslocamentos do dia ${formatarData(data)}` : 'Cadastrar deslocamentos'
+  const titulo = dataProp ? `Deslocamentos do dia ${formatarData(data)}` : 'Cadastrar deslocamentos'
 
   return (
     <section className="overflow-hidden rounded-lg border border-gray-300">
-      {semRecolher ? (
+      {fixa ? (
         <h2 className="px-4 py-4 text-lg font-medium">{titulo}</h2>
       ) : (
         <button
@@ -158,7 +172,7 @@ export function CadastroDeslocamento({ data: dataProp, aberta: semRecolher = fal
 
       {aberta && (
         <div className="space-y-3 border-t border-gray-300 p-3">
-          {!semRecolher && <p className="text-sm font-medium">Data: {formatarData(data)}</p>}
+          {!dataProp && <p className="text-sm font-medium">Data: {formatarData(data)}</p>}
 
           {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
           {!estado && !erro && <p className="text-sm text-gray-600">Carregando…</p>}

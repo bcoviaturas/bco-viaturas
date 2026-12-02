@@ -105,7 +105,7 @@ export async function listarLocais(): Promise<Local[]> {
 // ---------------------------------------------------------------- sugestões (autocompletar)
 export async function sugerirLocais(termo: string): Promise<string[]> {
   const { data, error } = await supabase
-    .from('locais').select('nome').eq('ativo', true).ilike('nome', `%${curinga(termo)}%`).order('nome').limit(8)
+    .from('locais').select('nome').eq('ativo', true).ilike('nome', `%${curinga(termo)}%`).order('nome').limit(20)
   if (error) return []
   return (data as unknown as { nome: string }[]).map((l) => l.nome)
 }
@@ -115,7 +115,7 @@ async function sugerirTexto(coluna: 'condutor' | 'motivo', termo: string): Promi
   const { data, error } = await supabase
     .from('deslocamentos').select(coluna)
     .ilike(coluna, `%${curinga(termo)}%`).not(coluna, 'is', null)
-    .order('criado_em', { ascending: false }).limit(60)
+    .order('criado_em', { ascending: false }).limit(200)
   if (error) return []
   const vistos = new Set<string>()
   const lista: string[] = []
@@ -126,7 +126,7 @@ async function sugerirTexto(coluna: 'condutor' | 'motivo', termo: string): Promi
     if (vistos.has(k)) continue
     vistos.add(k)
     lista.push(valor)
-    if (lista.length === 8) break
+    if (lista.length === 20) break
   }
   return lista
 }

@@ -19,12 +19,12 @@ export default function PainelPage() {
     secoes.push({ chave: 'local', conteudo: <CadastroLocal /> })
   }
   if (perfil) {
-    // O fiscal só tem esta seção e ela já vem aberta
-    secoes.push({ chave: 'deslocamento', conteudo: <CadastroDeslocamento abertaInicial={perfil === 'FISCAL'} /> })
+    // Fiscal: sempre aberto, sem botão de recolher. Admin e supervisor: fechado, abre ao clicar.
+    secoes.push({ chave: 'deslocamento', conteudo: <CadastroDeslocamento fixa={perfil === 'FISCAL'} /> })
   }
 
   return (
-    <main className="mx-auto w-full max-w-[1600px] p-4">
+    <main className="mx-auto w-full p-4">
       {secoes.map((s, i) => (
         <Fragment key={s.chave}>
           {i > 0 && <hr className="my-3 border-gray-300" />}

@@ -45,7 +45,7 @@ export function AppLayout() {
             type="button"
             onClick={sair}
             aria-label="Sair"
-            className="flex items-center gap-1.5 rounded border border-black px-3 py-1.5 font-medium text-black hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-black"
+            className="flex items-center gap-1.5 rounded border border-black px-3 py-1.5 font-medium text-black transition-colors hover:border-red-600 hover:bg-red-600 hover:text-white focus-visible:outline-2 focus-visible:outline-black"
           >
             <LogOut size={18} />
             <span className="hidden sm:inline">Sair</span>

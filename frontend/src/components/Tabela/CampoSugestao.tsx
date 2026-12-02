@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useDebounce } from '../../hooks/useDebounce'
 import { semAcento } from '../../utils/texto'
@@ -10,59 +10,98 @@ interface Props {
   sugerir?: (termo: string) => Promise<string[]>
   fixas?: string[]
   decimal?: boolean
+  abrirAoFocar?: boolean // true = mostra as opções assim que o campo ganha foco
   classe: string
 }
 
 const ATRASO_MS = 350 // tempo parado de digitar até buscar no banco
+const ALTURA_MAX = 240
 const chave = (s: string) => semAcento(s).trim().toLowerCase()
 
-export function CampoSugestao({ rotulo, valor, aoMudar, sugerir, fixas = [], decimal, classe }: Props) {
+interface Posicao {
+  left: number
+  width: number
+  top?: number
+  bottom?: number
+  alturaMax: number
+}
+
+export function CampoSugestao({ rotulo, valor, aoMudar, sugerir, fixas = [], decimal, abrirAoFocar = false, classe }: Props) {
   const entrada = useRef<HTMLInputElement>(null)
+  const caixa = useRef<HTMLUListElement>(null)
   const sugerirRef = useRef(sugerir)
   const [aberto, setAberto] = useState(false)
+  const [filtrando, setFiltrando] = useState(false) // só filtra depois que a pessoa digita
   const [doBanco, setDoBanco] = useState<string[]>([])
   const [destaque, setDestaque] = useState(-1)
-  const [pos, setPos] = useState<{ left: number; top: number; width: number } | null>(null)
+  const [pos, setPos] = useState<Posicao | null>(null)
   const termo = useDebounce(valor, ATRASO_MS)
+  const termoBusca = filtrando ? termo.trim() : '' // ao focar, busca tudo
 
   useEffect(() => {
     sugerirRef.current = sugerir
   })
 
-  // Busca no banco só depois que a digitação pausa
+  // Busca no banco: ao focar na hora, ao digitar só depois que a digitação pausa
   useEffect(() => {
     if (!aberto || !sugerirRef.current) return
     let cancelado = false
-    sugerirRef.current(termo.trim())
+    sugerirRef.current(termoBusca)
       .then((l) => { if (!cancelado) setDoBanco(l) })
       .catch(() => { if (!cancelado) setDoBanco([]) })
     return () => { cancelado = true }
-  }, [termo, aberto])
+  }, [termoBusca, aberto])
 
-  // Fecha a lista se a página rolar ou mudar de tamanho (ela é posicionada na tela)
+  // Posiciona a lista junto ao campo: embaixo, ou em cima se faltar espaço
+  const posicionar = useCallback(() => {
+    const r = entrada.current?.getBoundingClientRect()
+    if (!r) return
+    if (r.bottom < 0 || r.top > window.innerHeight) {
+      setAberto(false) // o campo saiu da tela
+      return
+    }
+    const abaixo = window.innerHeight - r.bottom - 8
+    const acima = r.top - 8
+    const width = Math.max(r.width, 176)
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8))
+    if (abaixo < 140 && acima > abaixo) {
+      setPos({ left, width, bottom: window.innerHeight - r.top + 2, alturaMax: Math.min(ALTURA_MAX, acima) })
+    } else {
+      setPos({ left, width, top: r.bottom + 2, alturaMax: Math.min(ALTURA_MAX, abaixo) })
+    }
+  }, [])
+
+  // A página rola: a lista acompanha o campo. Rolar a própria lista não faz nada.
   useEffect(() => {
     if (!aberto) return
-    const fechar = () => setAberto(false)
-    window.addEventListener('scroll', fechar, true)
-    window.addEventListener('resize', fechar)
-    return () => {
-      window.removeEventListener('scroll', fechar, true)
-      window.removeEventListener('resize', fechar)
+    const aoRolar = (e: Event) => {
+      if (caixa.current?.contains(e.target as Node)) return
+      posicionar()
     }
-  }, [aberto])
+    window.addEventListener('scroll', aoRolar, true)
+    window.addEventListener('resize', posicionar)
+    return () => {
+      window.removeEventListener('scroll', aoRolar, true)
+      window.removeEventListener('resize', posicionar)
+    }
+  }, [aberto, posicionar])
 
-  const digitado = chave(valor)
+  const digitado = filtrando ? chave(valor) : ''
   const vistos = new Set<string>()
   const lista = [...fixas, ...doBanco].filter((s) => {
     const k = chave(s)
-    if (vistos.has(k) || k === digitado) return false
+    if (vistos.has(k)) return false
     vistos.add(k)
-    return k.includes(digitado)
+    return digitado === '' || (k !== digitado && k.includes(digitado))
   })
 
+  // Com as setas, mantém o item destacado visível dentro da lista
+  useEffect(() => {
+    if (destaque >= 0) (caixa.current?.children[destaque] as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest' })
+  }, [destaque])
+
   function abrir() {
-    const r = entrada.current?.getBoundingClientRect()
-    if (r) setPos({ left: r.left, top: r.bottom + 2, width: Math.max(r.width, 176) })
+    posicionar()
     setAberto(true)
   }
 
@@ -101,29 +140,33 @@ export function CampoSugestao({ rotulo, valor, aoMudar, sugerir, fixas = [], dec
         value={valor}
         onChange={(e) => {
           aoMudar(e.target.value)
+          setFiltrando(true)
           setDestaque(-1)
           abrir()
         }}
-        onFocus={abrir}
+        onFocus={() => {
+          setFiltrando(false)
+          if (abrirAoFocar) abrir()
+        }}
         onBlur={() => setAberto(false)}
         onKeyDown={aoTeclar}
       />
       {aberto && pos && lista.length > 0 &&
         createPortal(
           <ul
+            ref={caixa}
             role="listbox"
-            style={{ left: pos.left, top: pos.top, width: pos.width }}
-            className="fixed z-50 max-h-60 overflow-auto rounded border border-gray-300 bg-white text-sm text-black shadow-lg"
+            // Clicar ou arrastar a barra de rolagem não pode tirar o foco do campo (senão a lista fecharia)
+            onMouseDown={(e) => e.preventDefault()}
+            style={{ left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: pos.alturaMax }}
+            className="fixed z-50 overflow-y-auto overscroll-contain rounded border border-gray-300 bg-white text-sm text-black shadow-lg"
           >
             {lista.map((s, i) => (
-              <li key={s}>
+              <li key={s} role="option" aria-selected={i === destaque}>
                 <button
                   type="button"
                   tabIndex={-1}
-                  onMouseDown={(e) => {
-                    e.preventDefault() // mantém o foco no campo
-                    escolher(s)
-                  }}
+                  onClick={() => escolher(s)}
                   className={`block w-full px-2 py-1.5 text-left hover:bg-gray-100 ${i === destaque ? 'bg-gray-100' : ''}`}
                 >
                   {s}

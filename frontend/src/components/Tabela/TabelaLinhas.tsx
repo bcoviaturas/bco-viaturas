@@ -68,7 +68,6 @@ export function TabelaLinhas({
   }
 
   const inicialNova = Object.fromEntries(colunas.map((c) => [c.chave, c.inicial ?? '']))
-  const larga = colunas.length > 5
 
   return (
     <>

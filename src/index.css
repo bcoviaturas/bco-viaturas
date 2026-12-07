@@ -1,0 +1,76 @@
+
+@import "tailwindcss";
+
+/* Barras de rolagem discretas */
+* {
+  scrollbar-width: none;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+/* Larguras estáveis da tabela de deslocamentos.
+   O contêiner permite rolagem horizontal quando necessário. */
+
+.col-id {
+  width: 40px;
+  min-width: 40px;
+}
+
+.col-acoes {
+  width: 112px;
+  min-width: 112px;
+}
+
+.col-condutor {
+  width: 150px;
+  min-width: 150px;
+}
+
+.col-tipo {
+  width: 88px;
+  min-width: 88px;
+}
+
+.col-saida {
+  width: 84px;
+  min-width: 84px;
+}
+
+.col-kmSaida {
+  width: 100px;
+  min-width: 100px;
+}
+
+.col-origem {
+  width: 180px;
+  min-width: 180px;
+}
+
+.col-motivo {
+  width: 200px;
+  min-width: 200px;
+}
+
+.col-destino {
+  width: 180px;
+  min-width: 180px;
+}
+
+.col-kmChegada {
+  width: 100px;
+  min-width: 100px;
+}
+
+.col-chegada {
+  width: 84px;
+  min-width: 84px;
+}
+
+.col-kmFlits {
+  width: 90px;
+  min-width: 90px;
+}
+
+.col-observacao {
+  width: 200px;
+  min-width: 200px;
+}
